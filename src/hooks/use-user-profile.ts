@@ -92,12 +92,13 @@ export function useUserProfile(): UseUserProfileResult {
         fullName: data.full_name ?? data.fullName ?? data.name ?? null,
         email: data.email ?? user.email ?? null,
         phone: data.phone ?? user.phone ?? null,
-        avatarUrl: data.avatar_url ?? data.avatarUrl ?? null,
+        // Mêmes colonnes que l'app mobile (une seule fiche, synchronisée)
+        avatarUrl: data.photo_url ?? data.avatar_url ?? null,
         creditNotificationsEnabled: data.credit_notifications_enabled ?? null,
-        jammingAlertsEnabled: data.jamming_alerts_enabled ?? null,
-        gpsFrozenAlertsEnabled: data.gps_frozen_alerts_enabled ?? null,
+        jammingAlertsEnabled: data.alert_gps_jamming ?? data.jamming_alerts_enabled ?? null,
+        gpsFrozenAlertsEnabled: data.alert_gps_frozen ?? data.gps_frozen_alerts_enabled ?? null,
         gpsFrozenThresholdMin: data.gps_frozen_threshold_min ?? null,
-        preferredLanguage: data.preferred_language ?? "fr",
+        preferredLanguage: data.language ?? data.preferred_language ?? "fr",
       };
 
       setProfile(p);
@@ -163,17 +164,21 @@ export function useUserProfile(): UseUserProfileResult {
         // Étape 2 : Mapper les champs en snake_case
         const candidate: Record<string, any> = {};
         if (input.fullName !== undefined) candidate.full_name = input.fullName;
-        if (input.avatarUrl !== undefined) candidate.avatar_url = input.avatarUrl;
+        // Mêmes colonnes que l'app mobile (avant : avatar_url, jamming_alerts_enabled…
+        // n'existaient pas, ces réglages du site n'étaient jamais enregistrés)
+        if (input.avatarUrl !== undefined) candidate.photo_url = input.avatarUrl;
         if (input.creditNotificationsEnabled !== undefined)
           candidate.credit_notifications_enabled = input.creditNotificationsEnabled;
-        if (input.jammingAlertsEnabled !== undefined)
-          candidate.jamming_alerts_enabled = input.jammingAlertsEnabled;
+        if (input.jammingAlertsEnabled !== undefined) {
+          candidate.alert_gps_jamming = input.jammingAlertsEnabled;
+          candidate.alert_gsm_jamming = input.jammingAlertsEnabled;
+        }
         if (input.gpsFrozenAlertsEnabled !== undefined)
-          candidate.gps_frozen_alerts_enabled = input.gpsFrozenAlertsEnabled;
+          candidate.alert_gps_frozen = input.gpsFrozenAlertsEnabled;
         if (input.gpsFrozenThresholdMin !== undefined)
           candidate.gps_frozen_threshold_min = input.gpsFrozenThresholdMin;
         if (input.preferredLanguage !== undefined)
-          candidate.preferred_language = input.preferredLanguage;
+          candidate.language = input.preferredLanguage;
 
         // Étape 3 : Ne garder que les colonnes qui existent dans le schéma
         const update: any = { updated_at: new Date().toISOString() };
