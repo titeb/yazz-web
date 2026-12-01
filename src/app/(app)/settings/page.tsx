@@ -51,7 +51,7 @@ export default function SettingsPage() {
       setFullName(profile.fullName ?? "");
       setCreditNotifs(profile.creditNotificationsEnabled ?? true);
       setJammingAlerts(profile.jammingAlertsEnabled ?? true);
-      setGpsFrozenAlerts(profile.gpsFrozenAlertsEnabled ?? true);
+      setGpsFrozenAlerts(profile.gpsFrozenAlertsEnabled ?? false); // éteinte par défaut, comme l'app
       setGpsFrozenThreshold(profile.gpsFrozenThresholdMin ?? 15);
       setLanguage(profile.preferredLanguage ?? "fr");
       synced.current = true;
@@ -227,21 +227,6 @@ export default function SettingsPage() {
               value={gpsFrozenAlerts}
               onChange={setGpsFrozenAlerts}
             />
-            {gpsFrozenAlerts && (
-              <div className="ml-11 mt-2 rounded-yazz-sm bg-yazz-background/60 p-3">
-                <label className="font-inter mb-1.5 block text-[11px] font-medium text-yazz-text-body">
-                  Seuil (minutes sans mouvement)
-                </label>
-                <input
-                  type="number"
-                  min={5}
-                  max={120}
-                  value={gpsFrozenThreshold}
-                  onChange={(e) => setGpsFrozenThreshold(parseInt(e.target.value, 10) || 15)}
-                  className="font-inter h-10 w-full rounded-yazz-sm border border-yazz-border-light bg-yazz-background px-3 text-[13px] text-yazz-text-dark focus:border-yazz-primary focus:outline-none focus:ring-2 focus:ring-yazz-primary/20"
-                />
-              </div>
-            )}
           </div>
         </Section>
 
