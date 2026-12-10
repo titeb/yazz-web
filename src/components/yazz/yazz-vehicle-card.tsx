@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { Vehicle, VehicleStatus } from "@/lib/yazz/mock-data";
 import { isMoving } from "@/lib/yazz/motion";
+import { navigationIconRotation } from "@/lib/yazz/heading";
 
 type YazzVehicleCardProps = {
   vehicles: Vehicle[];
@@ -138,7 +139,7 @@ export function YazzVehicleCard({ vehicles, selectedId, onSelect }: YazzVehicleC
                       ) : (
                         <Navigation
                           className={cn("h-[18px] w-[18px]", cfg.badgeClass.split(" ")[1])}
-                          style={{ transform: `rotate(${v.heading || 0}deg)` }}
+                          style={{ transform: `rotate(${navigationIconRotation(v.heading || 0)}deg)` }}
                         />
                       )}
                     </div>

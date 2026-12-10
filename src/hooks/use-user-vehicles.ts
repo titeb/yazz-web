@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { createClientSafe, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Database } from "@/lib/yazz/types/database";
 import { hasStaleMovingFix, isMoving } from "@/lib/yazz/motion";
+import { VehicleHeading } from "@/lib/yazz/heading";
 
 type UserDevice = Database["public"]["Tables"]["user_devices"]["Row"];
 type LastKnownPosition = Database["public"]["Tables"]["last_known_positions"]["Row"];
@@ -56,6 +57,8 @@ export function useUserVehicles() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const channelNameRef = useRef<string | null>(null);
+  // Direction de la flèche : celle du déplacement visible (voir lib/yazz/heading)
+  const headingsRef = useRef(new VehicleHeading());
 
   if (!channelNameRef.current) {
     channelNameRef.current = `yazz-vehicles-realtime-${++vehiclesChannelCounter}`;
@@ -224,7 +227,9 @@ export function useUserVehicles() {
           position: { x, y },
           lat,
           lng,
-          heading: pos?.heading ?? 0,
+          heading: pos
+            ? headingsRef.current.update(deviceId, lat, lng, pos.heading, pos.speed)
+            : 0,
           address: "—",
           todayDistanceKm: 0,
           urlImage: ud.url_image ?? ud.vehicle_photo ?? null,
@@ -301,7 +306,7 @@ export function useUserVehicles() {
                 battery: newPos.battery_percent ?? v.battery,
                 lastUpdate: newPos.last_update ?? v.lastUpdate,
                 fixTime: newPos.timestamp ?? v.fixTime,
-                heading: newPos.heading ?? v.heading,
+                heading: headingsRef.current.update(v.deviceId, lat, lng, newPos.heading ?? null, newPos.speed ?? null),
                 accOn: newPos.acc_status ?? v.accOn,
                 // FIX 2026-10-28 : Realtime update de contact_input_state
                 contactState: newPos.contact_input_state ?? v.contactState,
