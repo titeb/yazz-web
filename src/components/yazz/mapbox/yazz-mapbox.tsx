@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Vehicle, VehicleStatus } from "@/lib/yazz/mock-data";
 import { isMoving } from "@/lib/yazz/motion";
 import { distanceM, ease, glideDurationMs, lerpHeading, lerpLngLat, shouldGlide, type LngLat } from "@/lib/yazz/glide";
+import { arrowSvg, arrowTransform, screenAngle } from "@/lib/yazz/heading";
 
 // Glissement en cours d'un marqueur (voir lib/yazz/glide.ts)
 type Glide = { from: LngLat; to: LngLat; fromHeading: number; toHeading: number; heading: number; start: number; dur: number };
@@ -46,7 +47,9 @@ export function YazzMapbox({ vehicles, selectedId, onSelect }: YazzMapboxProps) 
   const markersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
   // Glissement des marqueurs vers leur nouvelle position
   const glidesRef = useRef<Map<string, Glide>>(new Map());
-  const headingsRef = useRef<Map<string, number>>(new Map()); // angle affiché de la flèche
+  // Direction réelle (0 = nord) affichée par chaque flèche ; l'angle À L'ÉCRAN
+  // en est déduit (carte inclinée en 3D ou tournée) — voir screenAngle
+  const headingsRef = useRef<Map<string, number>>(new Map());
   const fixTimesRef = useRef<Map<string, string | null>>(new Map()); // heure GPS affichée
   const rafRef = useRef<number | null>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -156,12 +159,34 @@ export function YazzMapbox({ vehicles, selectedId, onSelect }: YazzMapboxProps) 
       "bottom-right"
     );
 
+    // Carte inclinée (3D), tournée (deux doigts sur mobile) ou déplacée :
+    // chaque flèche garde le sens de la marche à l'écran (1 calcul par image).
+    let arrowRaf: number | null = null;
+    map.current.on("move", () => {
+      if (arrowRaf != null) return;
+      arrowRaf = requestAnimationFrame(() => {
+        arrowRaf = null;
+        const m = map.current;
+        if (!m) return;
+        markersRef.current.forEach((marker, id) => {
+          if (glidesRef.current.has(id)) return; // l'image du glissement s'en charge
+          const heading = headingsRef.current.get(id);
+          if (heading == null) return;
+          const arrow = marker.getElement().querySelector<SVGElement>("[data-yazz-arrow]");
+          if (!arrow) return;
+          const p = marker.getLngLat();
+          arrow.style.transform = arrowTransform(screenAngle(m, [p.lng, p.lat], heading));
+        });
+      });
+    });
+
     // Resize on window resize
     const handleResize = () => map.current?.resize();
     window.addEventListener("resize", handleResize);
     return () => {
       window.clearTimeout(slowTimer);
       window.removeEventListener("resize", handleResize);
+      if (arrowRaf != null) cancelAnimationFrame(arrowRaf);
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
       glidesRef.current.clear();
@@ -214,13 +239,17 @@ export function YazzMapbox({ vehicles, selectedId, onSelect }: YazzMapboxProps) 
       const t = Math.min(1, (now - g.start) / g.dur);
       const e = ease(t);
       const pos = t >= 1 ? g.to : lerpLngLat(g.from, g.to, e);
-      g.heading = t >= 1 ? g.toHeading : lerpHeading(g.fromHeading, g.toHeading, e);
+      // La flèche se tourne vite (0,4 s) vers le sens de la marche, puis le
+      // garde pendant tout le glissement (avant : elle tournait lentement et
+      // pointait un moment dans l'ancien sens).
+      const tTurn = Math.min(1, (now - g.start) / Math.min(400, g.dur));
+      g.heading = t >= 1 ? g.toHeading : lerpHeading(g.fromHeading, g.toHeading, ease(tTurn));
       headingsRef.current.set(id, g.heading);
       const m = markersRef.current.get(id);
       if (m) {
         m.setLngLat(pos);
         const arrow = m.getElement().querySelector<SVGElement>("[data-yazz-arrow]");
-        if (arrow) arrow.style.transform = `rotate(${g.heading}deg)`;
+        if (arrow && map.current) arrow.style.transform = arrowTransform(screenAngle(map.current, pos, g.heading));
       }
       if (t >= 1) glidesRef.current.delete(id);
     });
@@ -230,6 +259,7 @@ export function YazzMapbox({ vehicles, selectedId, onSelect }: YazzMapboxProps) 
   // Update markers
   useEffect(() => {
     if (!mapReady || !map.current) return;
+    const mapInst = map.current;
 
     const filtered = filter === "all" ? vehicles : vehicles.filter((v) => v.status === filter);
     const reduceMotion =
@@ -316,7 +346,7 @@ export function YazzMapbox({ vehicles, selectedId, onSelect }: YazzMapboxProps) 
       const iconHtml =
         v.status === "alert"
           ? `<svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="position:relative;z-index:1"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`
-          : `<svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="0.5" data-yazz-arrow="1" style="position:relative;z-index:1;transform:rotate(${v.heading || 0}deg)"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>`;
+          : arrowSvg(iconSize, screenAngle(mapInst, lngLat, v.heading || 0));
       circle.insertAdjacentHTML("beforeend", iconHtml);
       inner.appendChild(circle);
       el.appendChild(inner);
@@ -409,7 +439,7 @@ export function YazzMapbox({ vehicles, selectedId, onSelect }: YazzMapboxProps) 
       fixTimesRef.current.set(v.id, fixTime);
       if (!glidesRef.current.has(v.id)) headingsRef.current.set(v.id, targetHeading);
       const arrow = el.querySelector<SVGElement>("[data-yazz-arrow]");
-      if (arrow) arrow.style.transform = `rotate(${startHeading}deg)`;
+      if (arrow) arrow.style.transform = arrowTransform(screenAngle(mapInst, start, startHeading));
 
       const marker = new mapboxgl.Marker(el)
         .setLngLat(start)

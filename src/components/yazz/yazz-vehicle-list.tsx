@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { Vehicle, VehicleStatus } from "@/lib/yazz/mock-data";
 import { isMoving } from "@/lib/yazz/motion";
+import { navigationIconRotation } from "@/lib/yazz/heading";
 
 type YazzVehicleListProps = {
   vehicles: Vehicle[];
@@ -104,7 +105,7 @@ export function YazzVehicleList({ vehicles, selectedId, onSelect }: YazzVehicleL
                         ) : (
                           <Navigation
                             className="h-4 w-4"
-                            style={{ transform: `rotate(${v.heading}deg)` }}
+                            style={{ transform: `rotate(${navigationIconRotation(v.heading || 0)}deg)` }}
                           />
                         )}
                       </div>

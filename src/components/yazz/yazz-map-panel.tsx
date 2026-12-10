@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Vehicle, VehicleStatus } from "@/lib/yazz/mock-data";
+import { navigationIconRotation } from "@/lib/yazz/heading";
 
 type YazzMapPanelProps = {
   vehicles: Vehicle[];
@@ -263,7 +264,7 @@ export function YazzMapPanel({ vehicles, selectedId, onSelect }: YazzMapPanelPro
                 ) : (
                   <Navigation
                     className="h-3 w-3"
-                    style={{ transform: `rotate(${v.heading}deg)` }}
+                    style={{ transform: `rotate(${navigationIconRotation(v.heading || 0)}deg)` }}
                   />
                 )}
               </div>
