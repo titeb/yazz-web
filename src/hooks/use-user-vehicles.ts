@@ -58,7 +58,7 @@ export function useUserVehicles() {
   const [error, setError] = useState<string | null>(null);
   const channelNameRef = useRef<string | null>(null);
   // Direction de la flèche : celle du déplacement visible (voir lib/yazz/heading)
-  const headingsRef = useRef(new VehicleHeading());
+  const headingsRef = useRef(VehicleHeading.live());
 
   if (!channelNameRef.current) {
     channelNameRef.current = `yazz-vehicles-realtime-${++vehiclesChannelCounter}`;

@@ -23,7 +23,7 @@ import { YazzEngineCutModal } from "./yazz-engine-cut-modal";
 import { OptionsModal } from "./yazz-options-modal";
 import { createClientSafe } from "@/lib/supabase/client";
 import { useYazzToast, YazzToastContainer } from "./yazz-toast";
-import { isCrawling } from "@/lib/yazz/motion";
+import { isCrawling, shownSpeed } from "@/lib/yazz/motion";
 import { useActiveSos } from "@/hooks/use-active-sos";
 
 type YazzVehicleDetailProps = {
@@ -411,7 +411,7 @@ export function YazzVehicleDetail({ vehicle, onClose }: YazzVehicleDetailProps) 
               {isOffline ? "Dernière vitesse enregistrée" : "Vitesse actuelle"}
             </p>
             <p className={cn("font-outfit text-[14px] font-bold", isOffline ? "text-yazz-text-muted" : "text-yazz-text-dark")}>
-              {(vehicle.speed ?? 0).toFixed(1)} km/h
+              {shownSpeed(vehicle.speed, vehicle.status === "weak_gps", vehicle.contactState).toFixed(1)} km/h
             </p>
           </div>
         </div>
