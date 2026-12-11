@@ -8,7 +8,13 @@
  *   la flèche ne peut plus pointer à droite pendant que le véhicule part à
  *   gauche, même si le cap envoyé par le boîtier est faux).
  * - Petits déplacements (< 15 m) : ils s'additionnent, la flèche ne bouge pas.
- * - À l'arrêt (< 5 km/h), les sauts GPS de moins de 40 m sont ignorés.
+ * - Historique (points bruts) : à l'arrêt (< 5 km/h), les sauts GPS de moins
+ *   de 40 m sont ignorés.
+ * - Carte en direct (`VehicleHeading.live()`) : tout déplacement de 15 m
+ *   compte, même annoncé à moins de 5 km/h (embouteillage : la Vitz du 9/12
+ *   avançait à 8 km/h en annonçant 1 à 4 km/h). La position en direct est déjà
+ *   nettoyée par le serveur : dérive à l'arrêt (< 25 m) et signal faible
+ *   (< 8 satellites) n'y arrivent pas.
  * - Tant qu'aucun déplacement n'a été vu (ouverture de la page) : cap du
  *   boîtier s'il en envoie un (au repos, le serveur garde le dernier cap de
  *   marche), sinon le nord.
@@ -42,6 +48,14 @@ type Last = { lat: number; lng: number; heading: number; fromMotion: boolean };
 export class VehicleHeading {
   private last = new Map<string, Last>();
 
+  /** `parkedMoveM` : déplacement minimal suivi quand le boîtier annonce l'arrêt. */
+  constructor(private readonly parkedMoveM: number = PARKED_MOVE_M) {}
+
+  /** Position en direct (déjà nettoyée par le serveur) : tout déplacement de 15 m compte. */
+  static live(): VehicleHeading {
+    return new VehicleHeading(MIN_MOVE_M);
+  }
+
   /** Direction à afficher pour `id` à cette position. */
   update(id: string, lat: number, lng: number, deviceHeading: number | null | undefined, speedKmh: number | null | undefined): number {
     const prev = this.last.get(id);
@@ -55,7 +69,7 @@ export class VehicleHeading {
     }
 
     const moved = distanceMeters(prev.lat, prev.lng, lat, lng);
-    if (moved >= MIN_MOVE_M && (moving || moved >= PARKED_MOVE_M)) {
+    if (moved >= MIN_MOVE_M && (moving || moved >= this.parkedMoveM)) {
       // Direction du déplacement visible sur la carte
       const heading = bearingDeg(prev.lat, prev.lng, lat, lng);
       this.last.set(id, { lat, lng, heading, fromMotion: true });
