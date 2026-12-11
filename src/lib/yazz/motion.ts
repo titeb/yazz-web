@@ -43,6 +43,23 @@ export function hasStaleMovingFix(
   return Number.isFinite(t) && now - t > FIX_STALE_AFTER_MS;
 }
 
+/**
+ * Vitesse à AFFICHER. « Signal GPS faible » avec le moteur coupé : le
+ * véhicule s'est garé là où le GPS ne passe pas (parking couvert) → 0 km/h.
+ * Le statut reste « Signal GPS faible » (on ne sait pas où il est vraiment).
+ * Cas réel (Vitz, 9/12) : « 7 km/h » affiché 1 h, moteur coupé, garé.
+ * Moteur allumé ou inconnu : vitesse reçue, comme avant.
+ * Affichage seulement : la sécurité du coupe-moteur garde la vitesse reçue.
+ */
+export function shownSpeed(
+  speed: number | null | undefined,
+  weakGps: boolean,
+  contact: boolean | null | undefined
+): number {
+  const s = Number(speed) || 0;
+  return weakGps && contact === false ? 0 : s;
+}
+
 /** Roule lentement (3 – 10 km/h) : « Ralentissement ». */
 export function isCrawling(speed: number | null | undefined): boolean {
   const s = Number(speed) || 0;

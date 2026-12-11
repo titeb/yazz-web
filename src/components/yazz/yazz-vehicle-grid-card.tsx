@@ -24,7 +24,7 @@ import { YazzEngineCutModal } from "./yazz-engine-cut-modal";
 import { OptionsModal } from "./yazz-options-modal";
 import { createClientSafe } from "@/lib/supabase/client";
 import { useYazzToast, YazzToastContainer } from "./yazz-toast";
-import { hasStaleMovingFix, isCrawling, isMoving } from "@/lib/yazz/motion";
+import { hasStaleMovingFix, isCrawling, isMoving, shownSpeed } from "@/lib/yazz/motion";
 import { useActiveSos } from "@/hooks/use-active-sos";
 
 // ============================================================
@@ -393,7 +393,7 @@ export function YazzVehicleGridCard({ device }: { device: UserDevice }) {
               </p>
             </div>
             <p className="font-outfit mt-0.5 text-[14px] font-bold text-yazz-text-dark">
-              {device.speed ?? 0}
+              {shownSpeed(device.speed, hasStaleMovingFix(device.speed, device.fixTime), device.contactState)}
               <span className="ml-0.5 text-[10px] font-normal text-yazz-text-caption">km/h</span>
             </p>
           </div>
